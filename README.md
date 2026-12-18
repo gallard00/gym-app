@@ -44,6 +44,14 @@ Calendario y progreso (`supabase/migrations/20261218100000_calendar_progress.sql
 
 El calendario y el progreso piden ingresar con email y contraseña (Supabase Auth). En Supabase, Authentication > Providers > Email tiene que estar activo; si dejás la confirmación por email prendida, hay que confirmar la cuenta antes de entrar.
 
+## Login con Google
+
+El login ofrece "Continuar con Google" (Supabase Auth, OAuth) además de email y contraseña. La vuelta de Google pasa por `src/app/auth/callback/route.ts`, que guarda la sesión en cookies y vuelve a la pantalla de origen. Para que funcione:
+
+1. En Google Cloud Console, creá un cliente OAuth (tipo Aplicación web) con el URI de redirección autorizado `https://<tu-proyecto>.supabase.co/auth/v1/callback`.
+2. En Supabase, Authentication > Sign In / Providers > Google: activalo y pegá el Client ID y el Client Secret.
+3. En Supabase, Authentication > URL Configuration: Site URL con tu dominio de Vercel y, en Redirect URLs, `https://<tu-dominio>/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
+
 ## Permisos de la API
 
 `20261218210000_api_grants.sql` da los permisos de tabla que necesita la API de Supabase: lectura pública de rutinas y lectura/escritura del calendario para usuarios logueados (RLS sigue limitando a las filas propias). Sin esta migración las consultas fallan con `permission denied`.
