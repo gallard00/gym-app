@@ -18,7 +18,7 @@ Abrí http://localhost:3000. Sin `.env.local` la app usa los datos de ejemplo de
 
 1. Creá un proyecto en Supabase.
 2. Aplicá las migraciones (en orden) y los datos de ejemplo (con la CLI de Supabase: `supabase link` y `supabase db push`, después corré `supabase/seed.sql` en el SQL editor; o pegá los dos archivos en el SQL editor en ese orden).
-3. Copiá `.env.example` a `.env.local` y completá `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. Copiá `.env.example` a `.env.local` y completá `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (o la anon key legacy en `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
 4. En Vercel, cargá las mismas dos variables en Project Settings > Environment Variables.
 
 ## Datos

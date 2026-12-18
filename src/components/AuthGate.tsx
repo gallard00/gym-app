@@ -13,7 +13,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   if (!isSupabaseConfigured()) {
     return (
       <EmptyState title="Falta conectar Supabase">
-        El calendario y el progreso necesitan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (ver .env.example).
+        El calendario y el progreso necesitan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (ver .env.example).
       </EmptyState>
     );
   }
