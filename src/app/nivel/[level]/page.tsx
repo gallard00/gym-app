@@ -1,75 +1,61 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ExerciseCard from "@/components/ExerciseCard";
+import { EmptyState, PageHeader } from "@/components/ui/Feedback";
 import { getRoutinesByLevel } from "@/lib/routines";
-import { LEVELS, LEVEL_INFO, isLevel, type RoutineExercise } from "@/lib/types";
+import { LEVELS, LEVEL_INFO, isLevel } from "@/lib/types";
 
 // Revalida cada 5 minutos para tomar cambios hechos en Supabase.
 export const revalidate = 300;
+
+type Props = { params: Promise<{ level: string }> };
 
 export function generateStaticParams() {
   return LEVELS.map((level) => ({ level }));
 }
 
-export default async function LevelPage({ params }: { params: Promise<{ level: string }> }) {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { level } = await params;
+  return { title: isLevel(level) ? `Rutinas ${LEVEL_INFO[level].label}` : "Rutinas" };
+}
+
+export default async function LevelPage({ params }: Props) {
   const { level } = await params;
   if (!isLevel(level)) notFound();
 
   const routines = await getRoutinesByLevel(level);
+  const info = LEVEL_INFO[level];
 
   return (
     <>
-      <nav className="levelnav" aria-label="Niveles">
+      <nav className="segmented" aria-label="Niveles">
         {LEVELS.map((l) => (
-          <Link key={l} href={`/nivel/${l}`} className={l === level ? "active" : undefined} aria-current={l === level ? "page" : undefined}>
+          <Link key={l} href={`/nivel/${l}`} aria-current={l === level ? "page" : undefined}>
             {LEVEL_INFO[l].label}
           </Link>
         ))}
       </nav>
 
-      <h1>Rutinas · {LEVEL_INFO[level].label}</h1>
-      <p className="muted">{LEVEL_INFO[level].summary}</p>
+      <PageHeader title={`Rutinas · ${info.label}`} subtitle={`${info.summary} ${info.days} días por semana.`} />
 
-      {routines.length === 0 && <p>Todavía no hay rutinas para este nivel.</p>}
+      {routines.length === 0 && (
+        <EmptyState title="Todavía no hay rutinas para este nivel">Probá con otro nivel mientras tanto.</EmptyState>
+      )}
 
       {routines.map((routine) => (
-        <section key={routine.id} className="routine">
-          <h2>{routine.name}</h2>
-          <p className="muted">{routine.description}</p>
+        <section key={routine.id} className="routine" aria-labelledby={`r-${routine.id}`}>
+          <div className="routine-head">
+            <h2 id={`r-${routine.id}`}>{routine.name}</h2>
+            <p>{routine.description}</p>
+          </div>
           <ol className="exercises">
-            {routine.exercises.map((re) => (
-              <ExerciseItem key={re.position} item={re} />
+            {routine.exercises.map((re, i) => (
+              <ExerciseCard key={re.position} item={re} index={i + 1} />
             ))}
           </ol>
         </section>
       ))}
     </>
-  );
-}
-
-function ExerciseItem({ item }: { item: RoutineExercise }) {
-  const { exercise, sets, reps, weightKg, restSeconds } = item;
-  return (
-    <li className="card exercise">
-      <div className="exercise-head">
-        <div>
-          <h3>{exercise.name}</h3>
-          <span className="tag">{exercise.muscleGroup}</span>
-        </div>
-        <dl className="stats">
-          <div><dt>Series</dt><dd>{sets}</dd></div>
-          <div><dt>{exercise.repUnit === "segundos" ? "Segundos" : "Reps"}</dt><dd>{reps}</dd></div>
-          <div><dt>Peso</dt><dd>{weightKg === null ? "Corporal" : `${weightKg} kg`}</dd></div>
-          <div><dt>Descanso</dt><dd>{restSeconds} s</dd></div>
-        </dl>
-      </div>
-      <details>
-        <summary>Cómo se hace</summary>
-        <ol className="steps">
-          {exercise.steps.map((step, i) => (
-            <li key={i}>{step}</li>
-          ))}
-        </ol>
-      </details>
-    </li>
   );
 }

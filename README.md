@@ -30,7 +30,7 @@ Tablas (`supabase/migrations/20261218000000_routines.sql`):
 
 | Tabla | Qué guarda |
 |---|---|
-| `exercises` | Catálogo: nombre, grupo muscular, pasos de ejecución, unidad (`reps` o `segundos`), video opcional |
+| `exercises` | Catálogo: nombre, grupo muscular, pasos de ejecución, unidad (`reps` o `segundos`) y `video_url` |
 | `routines` | Rutinas con su nivel (`principiante`, `intermedio`, `pro`), descripción y orden |
 | `routine_exercises` | Ejercicios de cada rutina: orden, series, repeticiones, peso en kg (`null` = peso corporal) y descanso |
 
@@ -44,6 +44,12 @@ Calendario y progreso (`supabase/migrations/20261218100000_calendar_progress.sql
 
 El calendario y el progreso piden ingresar con email y contraseña (Supabase Auth). En Supabase, Authentication > Providers > Email tiene que estar activo; si dejás la confirmación por email prendida, hay que confirmar la cuenta antes de entrar.
 
+## Videos de los ejercicios
+
+`exercises.video_url` acepta una URL `https` de YouTube (`watch`, `youtu.be`, `shorts`), Vimeo, un video `.mp4`/`.webm` o un `.gif`/`.webp` (por ejemplo un archivo público de Supabase Storage). Para cambiar un video, editá `video_url` en `src/data/routines.json`, corré `npm run seed:sql` y aplicá el seed, o actualizá la fila directo en Supabase.
+
+YouTube y Vimeo se muestran como una miniatura liviana: el reproductor recién se carga al tocar ▶. Si el ejercicio no tiene video o la URL no es válida, se muestra un aviso y los pasos escritos quedan abiertos. La migración `20261218200000_exercise_videos.sql` valida que la URL sea `https` y carga los videos actuales.
+
 ## Estructura
 
 ```
@@ -53,9 +59,16 @@ src/lib/routines.ts              Lectura de rutinas (Supabase o datos locales)
 src/app/calendario/page.tsx      Calendario: agendar rutinas, marcar hecho/salteado, racha
 src/app/sesion/[id]/page.tsx     Registrar series (reps y peso) de un entrenamiento
 src/app/progreso/page.tsx        Gráfico e historial por ejercicio
-src/components/                  Componentes del calendario, registro, progreso y login
+src/components/ExerciseCard.tsx  Tarjeta de ejercicio: video, series/reps/peso/descanso y pasos
+src/components/ExerciseVideo.tsx Video con carga diferida y fallback a texto
+src/components/ui/               Piezas reutilizables: carga, error, vacío, encabezado, stats, íconos
+src/components/                  Calendario, registro de series, progreso, login y navegación
+src/lib/video.ts                 Interpreta video_url (YouTube, Vimeo, archivo, GIF)
+src/lib/errors.ts                Mensajes de error claros en español
 src/lib/calendar.ts              Fechas del calendario y racha
 src/lib/workouts.ts              Lectura y escritura de sesiones y series
 src/lib/supabase/client.ts       Cliente para componentes de cliente (@supabase/ssr)
-src/lib/supabase/server.ts       Cliente para el servidor con sesión por cookies (@supabase/ssr)
+src/lib/supabase/server.ts       Cliente para el servidor (con cookies o público sin sesión)
+src/lib/supabase/env.ts          Variables de Supabase y si están configuradas
+src/lib/supabase/database.types.ts  Tipos generados del esquema de Supabase
 ```

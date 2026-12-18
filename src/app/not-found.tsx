@@ -1,10 +1,8 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/Feedback";
 
 export default function NotFound() {
   return (
-    <>
-      <h1>No encontramos esa página</h1>
-      <p><Link href="/">Volver a elegir nivel</Link></p>
-    </>
+    <EmptyState title="No encontramos esa página" action={<Link href="/" className="btn btn-primary">Volver a elegir nivel</Link>} />
   );
 }

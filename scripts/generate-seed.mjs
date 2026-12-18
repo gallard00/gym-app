@@ -8,14 +8,15 @@ const data = JSON.parse(readFileSync(new URL("src/data/routines.json", root), "u
 const q = (s) => `'${String(s).replaceAll("'", "''")}'`;
 const arr = (xs) => `array[${xs.map(q).join(", ")}]::text[]`;
 const num = (n) => (n === null ? "null" : String(n));
+const opt = (s) => (s ? q(s) : "null");
 
 let sql = "-- Generado por scripts/generate-seed.mjs. No editar a mano.\n\n";
 
-sql += "insert into public.exercises (slug, name, muscle_group, rep_unit, steps) values\n";
+sql += "insert into public.exercises (slug, name, muscle_group, rep_unit, steps, video_url) values\n";
 sql += data.exercises
-  .map((e) => `  (${q(e.slug)}, ${q(e.name)}, ${q(e.muscle_group)}, ${q(e.rep_unit)}, ${arr(e.steps)})`)
+  .map((e) => `  (${q(e.slug)}, ${q(e.name)}, ${q(e.muscle_group)}, ${q(e.rep_unit)}, ${arr(e.steps)}, ${opt(e.video_url)})`)
   .join(",\n");
-sql += "\non conflict (slug) do update set name = excluded.name, muscle_group = excluded.muscle_group, rep_unit = excluded.rep_unit, steps = excluded.steps;\n\n";
+sql += "\non conflict (slug) do update set name = excluded.name, muscle_group = excluded.muscle_group, rep_unit = excluded.rep_unit, steps = excluded.steps, video_url = excluded.video_url;\n\n";
 
 sql += "insert into public.routines (slug, name, level, description, position) values\n";
 sql += data.routines

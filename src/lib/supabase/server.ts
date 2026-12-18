@@ -1,29 +1,32 @@
+import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import type { Database } from "./database.types";
+import { requireSupabaseEnv } from "./env";
 
-/** Cliente de Supabase para Server Components, Route Handlers y Server Actions. */
+/** Cliente con la sesión del usuario (cookies), para Server Components, Route Handlers y Server Actions. */
 export async function createClient() {
+  const { url, anonKey } = requireSupabaseEnv();
   const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
-          } catch {
-            // Llamado desde un Server Component: no se pueden escribir cookies ahí. Se ignora.
-          }
-        },
+  return createServerClient<Database>(url, anonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          // Llamado desde un Server Component: no se pueden escribir cookies ahí. Se ignora.
+        }
       },
     },
-  );
+  });
 }
 
-export function isSupabaseConfigured() {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+/** Cliente sin sesión para datos públicos (rutinas). No lee cookies, así la página puede ser estática. */
+export function createPublicClient() {
+  const { url, anonKey } = requireSupabaseEnv();
+  return createSupabaseClient<Database>(url, anonKey, { auth: { persistSession: false } });
 }

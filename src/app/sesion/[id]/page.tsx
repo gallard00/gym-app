@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/ui/Feedback";
 import AuthGate from "@/components/AuthGate";
 import SessionLogger from "@/components/SessionLogger";
 
@@ -15,7 +16,7 @@ async function Logger({ params }: { params: Promise<{ id: string }> }) {
 
 export default function SesionPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p style={{ padding: "1rem" }}>Cargando…</p>}>
+    <Suspense fallback={<LoadingState />}>
       <Logger params={params} />
     </Suspense>
   );

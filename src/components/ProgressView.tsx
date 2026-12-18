@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { parseISODate } from "@/lib/calendar";
+import { toErrorMessage } from "@/lib/errors";
 import { getProgress, type ProgressPoint } from "@/lib/workouts";
-import s from "./calendario.module.css";
+import { EmptyState, ErrorAlert, LoadingState, PageHeader, StatGrid } from "@/components/ui/Feedback";
 
 type Metric = "max_weight_kg" | "volume_kg" | "max_reps";
 const METRICS: Record<Metric, string> = {
@@ -18,7 +20,7 @@ const shortDate = (d: string) => parseISODate(d).toLocaleDateString("es-AR", { d
 /** Gráfico de línea en SVG, sin librerías. */
 function LineChart({ points }: { points: { x: string; y: number }[] }) {
   const W = 640, H = 240, P = 36;
-  if (points.length === 0) return <p className={s.muted}>Todavía no hay datos.</p>;
+  if (points.length === 0) return <p className="muted">Todavía no hay datos.</p>;
   const ys = points.map((p) => p.y);
   const min = Math.min(...ys), max = Math.max(...ys);
   const span = max - min || 1;
@@ -27,15 +29,15 @@ function LineChart({ points }: { points: { x: string; y: number }[] }) {
   const path = points.map((p, i) => `${i ? "L" : "M"}${px(i)},${py(p.y)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Evolución">
-      <line x1={P} x2={W - P} y1={H - P} y2={H - P} stroke="var(--border, #ddd)" />
-      <text x={4} y={py(max) + 4} fontSize="11" fill="var(--muted, #666)">{max}</text>
-      {min !== max && <text x={4} y={py(min) + 4} fontSize="11" fill="var(--muted, #666)">{min}</text>}
-      <path d={path} fill="none" stroke="var(--accent, #1f6feb)" strokeWidth={2} />
+      <line x1={P} x2={W - P} y1={H - P} y2={H - P} stroke="var(--border)" />
+      <text x={4} y={py(max) + 4} fontSize="11" fill="var(--muted)">{max}</text>
+      {min !== max && <text x={4} y={py(min) + 4} fontSize="11" fill="var(--muted)">{min}</text>}
+      <path d={path} fill="none" stroke="var(--accent)" strokeWidth={2} />
       {points.map((p, i) => (
         <g key={p.x}>
-          <circle cx={px(i)} cy={py(p.y)} r={4} fill="var(--accent, #1f6feb)"><title>{`${shortDate(p.x)}: ${p.y}`}</title></circle>
+          <circle cx={px(i)} cy={py(p.y)} r={4} fill="var(--accent)"><title>{`${shortDate(p.x)}: ${p.y}`}</title></circle>
           {(points.length <= 8 || i % Math.ceil(points.length / 8) === 0) && (
-            <text x={px(i)} y={H - P + 16} fontSize="11" fill="var(--muted, #666)" textAnchor="middle">{shortDate(p.x)}</text>
+            <text x={px(i)} y={H - P + 16} fontSize="11" fill="var(--muted)" textAnchor="middle">{shortDate(p.x)}</text>
           )}
         </g>
       ))}
@@ -45,78 +47,105 @@ function LineChart({ points }: { points: { x: string; y: number }[] }) {
 
 export default function ProgressView() {
   const sb = useMemo(() => createClient(), []);
-  const [rows, setRows] = useState<ProgressPoint[]>([]);
+  const [rows, setRows] = useState<ProgressPoint[] | null>(null);
   const [exerciseId, setExerciseId] = useState("");
   const [metric, setMetric] = useState<Metric>("max_weight_kg");
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     getProgress(sb)
       .then((r) => {
+        if (cancelled) return;
         setRows(r);
-        if (r.length) setExerciseId(r[r.length - 1].exercise_id); // el último entrenado
+        setError(null);
+        // Por defecto, el último ejercicio entrenado.
+        setExerciseId((current) => current || r[r.length - 1]?.exercise_id || "");
       })
-      .catch((e) => setError(e.message));
-  }, [sb]);
+      .catch((e: unknown) => !cancelled && setError(toErrorMessage(e, "No se pudo cargar tu progreso.")));
+    return () => {
+      cancelled = true;
+    };
+  }, [sb, attempt]);
 
   const exercises = useMemo(() => {
     const m = new Map<string, string>();
-    for (const r of rows) m.set(r.exercise_id, r.exercise_name);
-    return [...m].sort((a, b) => a[1].localeCompare(b[1]));
+    for (const r of rows ?? []) m.set(r.exercise_id, r.exercise_name);
+    return [...m].sort((a, b) => a[1].localeCompare(b[1], "es"));
   }, [rows]);
 
-  const series = rows.filter((r) => r.exercise_id === exerciseId);
+  const series = useMemo(() => (rows ?? []).filter((r) => r.exercise_id === exerciseId), [rows, exerciseId]);
   const points = series.map((r) => ({ x: r.day, y: Number(r[metric] ?? 0) }));
-  const first = points[0]?.y, last = points[points.length - 1]?.y;
+  const first = points[0]?.y;
+  const last = points[points.length - 1]?.y;
   const best = Math.max(0, ...points.map((p) => p.y));
+  const delta = first != null && last != null ? +(last - first).toFixed(2) : null;
+
+  if (error) return <><PageHeader title="Progreso" /><ErrorAlert message={error} onRetry={() => setAttempt((a) => a + 1)} /></>;
+  if (rows === null) return <LoadingState label="Cargando progreso…" />;
+  if (rows.length === 0) {
+    return (
+      <>
+        <PageHeader title="Progreso" />
+        <EmptyState title="Todavía no hay datos" action={<Link href="/calendario" className="btn btn-primary">Ir al calendario</Link>}>
+          Registrá series en un entrenamiento y marcalo como hecho para ver tu evolución acá.
+        </EmptyState>
+      </>
+    );
+  }
 
   return (
-    <div className={s.wrap}>
-      <h1>Progreso</h1>
-      {error && <p className={s.error}>{error}</p>}
-      {rows.length === 0 && !error && (
-        <p className={s.muted}>Registrá series en un entrenamiento terminado para ver tu progreso acá.</p>
-      )}
-      {rows.length > 0 && (
-        <>
-          <div className={s.row}>
-            <select className={s.select} value={exerciseId} onChange={(e) => setExerciseId(e.target.value)}>
-              {exercises.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-            <select className={s.select} value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
-              {Object.entries(METRICS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-            </select>
-          </div>
-          <div className={s.stats}>
-            <div className={s.stat}><b>{last ?? "—"}</b><span>última vez</span></div>
-            <div className={s.stat}><b>{best}</b><span>mejor marca</span></div>
-            <div className={s.stat}>
-              <b>{first != null && last != null ? `${last - first >= 0 ? "+" : ""}${+(last - first).toFixed(2)}` : "—"}</b>
-              <span>desde el inicio</span>
-            </div>
-            <div className={s.stat}><b>{series.length}</b><span>sesiones</span></div>
-          </div>
-          <section className={s.panel}>
-            <h2>{METRICS[metric]}</h2>
-            <LineChart points={points} />
-          </section>
-          <section className={s.panel}>
-            <h2>Historial</h2>
-            <table className={s.table}>
-              <thead><tr><th>Día</th><th>Series</th><th>Máx. reps</th><th>Peso máx.</th><th>Volumen</th></tr></thead>
-              <tbody>
-                {[...series].reverse().map((r) => (
-                  <tr key={r.day}>
-                    <td>{shortDate(r.day)}</td><td>{r.sets}</td><td>{r.max_reps}</td>
-                    <td>{r.max_weight_kg == null ? "corporal" : `${r.max_weight_kg} kg`}</td>
-                    <td>{Number(r.volume_kg)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        </>
-      )}
+    <div>
+      <PageHeader title="Progreso" />
+      <div className="stack">
+        <label className="field">
+          <span>Ejercicio</span>
+          <select className="select" value={exerciseId} onChange={(e) => setExerciseId(e.target.value)}>
+            {exercises.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span>Métrica</span>
+          <select className="select" value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
+            {(Object.keys(METRICS) as Metric[]).map((k) => <option key={k} value={k}>{METRICS[k]}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <StatGrid
+        items={[
+          { value: last ?? "—", label: "última vez" },
+          { value: best, label: "mejor marca" },
+          { value: delta === null ? "—" : `${delta >= 0 ? "+" : ""}${delta}`, label: "desde el inicio" },
+          { value: series.length, label: "sesiones" },
+        ]}
+      />
+
+      <section className="panel">
+        <h2>{METRICS[metric]}</h2>
+        <LineChart points={points} />
+      </section>
+
+      <section className="panel">
+        <h2>Historial</h2>
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Día</th><th>Series</th><th>Máx. reps</th><th>Peso máx.</th><th>Volumen</th></tr></thead>
+            <tbody>
+              {[...series].reverse().map((r) => (
+                <tr key={r.day}>
+                  <td>{shortDate(r.day)}</td>
+                  <td>{r.sets}</td>
+                  <td>{r.max_reps}</td>
+                  <td>{r.max_weight_kg == null ? "corporal" : `${r.max_weight_kg} kg`}</td>
+                  <td>{r.volume_kg}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

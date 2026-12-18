@@ -1,9 +1,12 @@
 import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./database.types";
+import { requireSupabaseEnv } from "./env";
 
-/** Cliente de Supabase para componentes de cliente ("use client"). */
-export function createClient() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  );
+export type TypedSupabaseClient = SupabaseClient<Database>;
+
+/** Cliente de Supabase para componentes de cliente ("use client"). @supabase/ssr lo reutiliza entre llamadas. */
+export function createClient(): TypedSupabaseClient {
+  const { url, anonKey } = requireSupabaseEnv();
+  return createBrowserClient<Database>(url, anonKey);
 }

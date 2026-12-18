@@ -1,23 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { parseISODate } from "@/lib/calendar";
+import { toErrorMessage } from "@/lib/errors";
+import { formatWeight, repUnitLabel } from "@/lib/format";
 import {
+  STATUS_LABEL,
   getPlannedExercises,
   getSession,
   getSetLogs,
   saveSet,
   setSessionStatus,
   type PlannedExercise,
-  type SetLog,
   type WorkoutSession,
 } from "@/lib/workouts";
-import s from "./calendario.module.css";
+import ExerciseSteps from "@/components/ExerciseSteps";
+import ExerciseVideo from "@/components/ExerciseVideo";
+import { ErrorAlert, LoadingState } from "@/components/ui/Feedback";
 
 type Draft = { reps: string; weight: string };
-const key = (exerciseId: string, set: number) => `${exerciseId}:${set}`;
+type SetState = "idle" | "saving" | "saved";
+const setKey = (exerciseId: string, set: number) => `${exerciseId}:${set}`;
+
+type Parsed = { ok: true; reps: number; weight: number | null } | { ok: false };
+
+function parseDraft(d: Draft): Parsed {
+  const reps = Number.parseInt(d.reps, 10);
+  const weight = d.weight.trim() === "" ? null : Number(d.weight.replace(",", "."));
+  if (!Number.isFinite(reps) || reps < 0) return { ok: false };
+  if (weight !== null && (!Number.isFinite(weight) || weight < 0)) return { ok: false };
+  return { ok: true, reps, weight };
+}
 
 /** Registro de una sesión: por cada ejercicio de la rutina muestra las series
  *  planificadas, precargadas con las repeticiones y el peso de la rutina, y guarda lo que hiciste. */
@@ -26,115 +41,173 @@ export default function SessionLogger({ sessionId }: { sessionId: string }) {
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const [plan, setPlan] = useState<PlannedExercise[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [setStates, setSetStates] = useState<Record<string, SetState>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         const ses = await getSession(sb, sessionId);
         const [planned, logs] = await Promise.all([getPlannedExercises(sb, ses.routine_id), getSetLogs(sb, sessionId)]);
-        const logged = new Map<string, SetLog>(logs.map((l) => [key(l.exercise_id, l.set_number), l]));
+        if (cancelled) return;
+        const logged = new Map(logs.map((l) => [setKey(l.exercise_id, l.set_number), l]));
         const d: Record<string, Draft> = {};
+        const st: Record<string, SetState> = {};
         for (const p of planned) {
-          if (!p.exercise) continue;
           for (let n = 1; n <= p.sets; n++) {
-            const l = logged.get(key(p.exercise.id, n));
-            d[key(p.exercise.id, n)] = {
-              reps: String(l?.reps ?? p.reps),
-              weight: (l?.weight_kg ?? p.weight_kg)?.toString() ?? "",
-            };
+            const k = setKey(p.exercise.id, n);
+            const l = logged.get(k);
+            d[k] = { reps: String(l?.reps ?? p.reps), weight: (l ? l.weight_kg : p.weight_kg)?.toString() ?? "" };
+            st[k] = l ? "saved" : "idle";
           }
         }
         setSession(ses);
         setPlan(planned);
         setDrafts(d);
-        setSaved(new Set(logged.keys()));
+        setSetStates(st);
+        setLoadError(null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "No se pudo cargar la sesión");
+        if (!cancelled) setLoadError(toErrorMessage(e, "No se pudo cargar el entrenamiento."));
       }
     })();
-  }, [sb, sessionId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [sb, sessionId, attempt]);
+
+  const updateDraft = useCallback((k: string, patch: Partial<Draft>) => {
+    setDrafts((prev) => ({ ...prev, [k]: { ...prev[k], ...patch } }));
+    // Editar una serie ya guardada la vuelve a dejar pendiente de guardar.
+    setSetStates((prev) => (prev[k] === "saved" ? { ...prev, [k]: "idle" } : prev));
+  }, []);
 
   async function save(exerciseId: string, n: number) {
-    const k = key(exerciseId, n);
-    const d = drafts[k];
-    const reps = Number.parseInt(d.reps, 10);
-    const weight = d.weight.trim() === "" ? null : Number(d.weight.replace(",", "."));
-    if (!Number.isFinite(reps) || reps < 0 || (weight !== null && (!Number.isFinite(weight) || weight < 0))) {
-      setError("Revisá las repeticiones y el peso");
+    const k = setKey(exerciseId, n);
+    const parsed = parseDraft(drafts[k]);
+    if (!parsed.ok) {
+      setError(`Serie ${n}: revisá las repeticiones y el peso.`);
       return;
     }
+    setError(null);
+    setSetStates((prev) => ({ ...prev, [k]: "saving" }));
     try {
-      setError(null);
-      await saveSet(sb, sessionId, exerciseId, n, reps, weight);
-      setSaved((prev) => new Set(prev).add(k));
+      await saveSet(sb, sessionId, exerciseId, n, parsed.reps, parsed.weight);
+      setSetStates((prev) => ({ ...prev, [k]: "saved" }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setSetStates((prev) => ({ ...prev, [k]: "idle" }));
+      setError(toErrorMessage(e));
     }
   }
 
   async function finish() {
+    setFinishing(true);
     try {
       await setSessionStatus(sb, sessionId, "hecho");
       setSession((x) => (x ? { ...x, status: "hecho" } : x));
+      setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toErrorMessage(e));
+    } finally {
+      setFinishing(false);
     }
   }
 
-  if (error && !session) return <div className={s.wrap}><p className={s.error}>{error}</p></div>;
-  if (!session) return <div className={s.wrap}><p className={s.muted}>Cargando…</p></div>;
+  if (loadError) {
+    return (
+      <>
+        <Link href="/calendario" className="back-link">← Calendario</Link>
+        <ErrorAlert message={loadError} onRetry={() => setAttempt((a) => a + 1)} />
+      </>
+    );
+  }
+  if (!session) return <LoadingState label="Cargando entrenamiento…" />;
+
+  const total = Object.keys(setStates).length;
+  const done = Object.values(setStates).filter((v) => v === "saved").length;
 
   return (
-    <div className={s.wrap}>
-      <p><Link href="/calendario">← Calendario</Link></p>
-      <h1>{session.routine?.name}</h1>
-      <p className={s.muted}>
+    <div>
+      <Link href="/calendario" className="back-link">← Calendario</Link>
+      <h1>{session.routine?.name ?? "Entrenamiento"}</h1>
+      <p className="muted" style={{ textTransform: "capitalize" }}>
         {parseISODate(session.scheduled_date).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}
-        {" · "}estado: {session.status}
+        {" · "}{STATUS_LABEL[session.status]}
       </p>
-      {error && <p className={s.error}>{error}</p>}
+      <p className="small muted">
+        <b>{done}</b> de {total} series guardadas
+      </p>
 
-      {plan.map((p) =>
-        p.exercise ? (
-          <section key={p.position} className={s.panel}>
+      {error && <ErrorAlert message={error} />}
+
+      {plan.map((p) => {
+        const unit = repUnitLabel(p.exercise.rep_unit, true);
+        return (
+          <section key={p.position} className="panel">
             <h2>{p.exercise.name}</h2>
-            <p className={s.muted}>
-              Plan: {p.sets} × {p.reps} {p.exercise.rep_unit === "segundos" ? "seg " : ""}{p.weight_kg == null ? "(peso corporal)" : `con ${p.weight_kg} kg`}
+            <p className="muted small">
+              Plan: {p.sets} × {p.reps} {unit} · {formatWeight(p.weight_kg)}
             </p>
-            {Array.from({ length: p.sets }, (_, i) => i + 1).map((n) => {
-              const k = key(p.exercise!.id, n);
-              const d = drafts[k];
-              return (
-                <div key={n} className={s.row}>
-                  <span>Serie {n}</span>
-                  <label>
-                    <input className={s.input} inputMode="numeric" value={d?.reps ?? ""} aria-label="Repeticiones"
-                      onChange={(e) => setDrafts({ ...drafts, [k]: { ...d, reps: e.target.value } })} />{" "}
-                    {p.exercise!.rep_unit === "segundos" ? "seg" : "reps"}
-                  </label>
-                  <label>
-                    <input className={s.input} inputMode="decimal" value={d?.weight ?? ""} placeholder="—" aria-label="Peso en kg"
-                      onChange={(e) => setDrafts({ ...drafts, [k]: { ...d, weight: e.target.value } })} /> kg
-                  </label>
-                  <button className={s.btn} onClick={() => save(p.exercise!.id, n)}>
-                    {saved.has(k) ? "Actualizar ✓" : "Guardar"}
-                  </button>
-                </div>
-              );
-            })}
-          </section>
-        ) : null,
-      )}
 
-      <p style={{ marginTop: "1rem" }}>
+            <details className="howto">
+              <summary>Ver técnica</summary>
+              <div className="stack" style={{ marginTop: "0.5rem" }}>
+                <div style={{ borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
+                  <ExerciseVideo url={p.exercise.video_url} title={p.exercise.name} />
+                </div>
+                <ExerciseSteps steps={p.exercise.steps} defaultOpen />
+              </div>
+            </details>
+
+            <div className="stack" style={{ marginTop: "0.5rem" }}>
+              {Array.from({ length: p.sets }, (_, i) => i + 1).map((n) => {
+                const k = setKey(p.exercise.id, n);
+                const d = drafts[k] ?? { reps: "", weight: "" };
+                const state = setStates[k] ?? "idle";
+                return (
+                  <div key={n} className="row" style={{ flexWrap: "nowrap" }}>
+                    <span style={{ width: "2rem", flex: "none", fontWeight: 700 }}>S{n}</span>
+                    <label className="grow">
+                      <span className="visually-hidden">Serie {n}: {unit}</span>
+                      <input className="input" inputMode="numeric" enterKeyHint="next" value={d.reps}
+                        onChange={(e) => updateDraft(k, { reps: e.target.value })} />
+                    </label>
+                    <span className="small muted">{unit}</span>
+                    <label className="grow">
+                      <span className="visually-hidden">Serie {n}: peso en kg</span>
+                      <input className="input" inputMode="decimal" enterKeyHint="done" value={d.weight} placeholder="—"
+                        onChange={(e) => updateDraft(k, { weight: e.target.value })} />
+                    </label>
+                    <span className="small muted">kg</span>
+                    <button
+                      type="button"
+                      className={`btn btn-icon ${state === "saved" ? "btn-success" : "btn-primary"}`}
+                      disabled={state === "saving"}
+                      onClick={() => save(p.exercise.id, n)}
+                      aria-label={state === "saved" ? `Serie ${n} guardada, volver a guardar` : `Guardar serie ${n}`}
+                    >
+                      {state === "saving" ? "…" : "✓"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+
+      <div style={{ marginTop: "1.25rem" }}>
         {session.status === "hecho" ? (
-          <b>¡Entrenamiento completado!</b>
+          <div className="alert alert-info" role="status"><p><b>¡Entrenamiento completado!</b> Buen trabajo.</p></div>
         ) : (
-          <button className={`${s.btn} ${s.primary}`} onClick={finish}>Terminar entrenamiento</button>
+          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={finish} disabled={finishing}>
+            {finishing ? "Guardando…" : "Terminar entrenamiento"}
+          </button>
         )}
-      </p>
+      </div>
     </div>
   );
 }
