@@ -44,6 +44,10 @@ Calendario y progreso (`supabase/migrations/20261218100000_calendar_progress.sql
 
 El calendario y el progreso piden ingresar con email y contraseña (Supabase Auth). En Supabase, Authentication > Providers > Email tiene que estar activo; si dejás la confirmación por email prendida, hay que confirmar la cuenta antes de entrar.
 
+## Permisos de la API
+
+`20261218210000_api_grants.sql` da los permisos de tabla que necesita la API de Supabase: lectura pública de rutinas y lectura/escritura del calendario para usuarios logueados (RLS sigue limitando a las filas propias). Sin esta migración las consultas fallan con `permission denied`.
+
 ## Videos de los ejercicios
 
 `exercises.video_url` acepta una URL `https` de YouTube (`watch`, `youtu.be`, `shorts`), Vimeo, un video `.mp4`/`.webm` o un `.gif`/`.webp` (por ejemplo un archivo público de Supabase Storage). Para cambiar un video, editá `video_url` en `src/data/routines.json`, corré `npm run seed:sql` y aplicá el seed, o actualizá la fila directo en Supabase.
