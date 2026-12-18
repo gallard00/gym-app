@@ -1,0 +1,462 @@
+{
+  "exercises": [
+    {
+      "slug": "sentadilla",
+      "name": "Sentadilla",
+      "muscle_group": "Piernas",
+      "steps": [
+        "Pies al ancho de hombros, puntas levemente hacia afuera.",
+        "Bajá llevando la cadera atrás como si te sentaras, espalda recta y pecho arriba.",
+        "Bajá hasta que los muslos queden paralelos al piso, sin que las rodillas se vayan hacia adentro.",
+        "Empujá con los talones para volver a subir."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "sentadilla-goblet",
+      "name": "Sentadilla goblet",
+      "muscle_group": "Piernas",
+      "steps": [
+        "Sostené una mancuerna vertical contra el pecho con ambas manos.",
+        "Pies al ancho de hombros, codos apuntando hacia abajo.",
+        "Bajá controlado hasta que los codos rocen el interior de las rodillas.",
+        "Subí empujando con los talones, manteniendo el torso erguido."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "flexiones",
+      "name": "Flexiones de brazos",
+      "muscle_group": "Pecho",
+      "steps": [
+        "Manos apoyadas un poco más abiertas que los hombros.",
+        "Cuerpo en línea recta de la cabeza a los talones, abdomen firme.",
+        "Bajá hasta que el pecho quede a unos centímetros del piso, codos a 45°.",
+        "Empujá el piso para volver arriba sin hundir la cadera."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "flexiones-rodillas",
+      "name": "Flexiones con rodillas apoyadas",
+      "muscle_group": "Pecho",
+      "steps": [
+        "Apoyá rodillas y manos en el piso, manos al ancho de hombros.",
+        "Línea recta de rodillas a cabeza.",
+        "Bajá el pecho controlado hasta casi tocar el piso.",
+        "Empujá para subir."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "remo-mancuerna",
+      "name": "Remo con mancuerna a una mano",
+      "muscle_group": "Espalda",
+      "steps": [
+        "Apoyá una rodilla y una mano en un banco o silla, espalda paralela al piso.",
+        "Con la otra mano tomá la mancuerna con el brazo estirado.",
+        "Llevá la mancuerna hacia la cadera, codo pegado al cuerpo.",
+        "Bajá lento hasta estirar el brazo. Completá las repeticiones y cambiá de lado."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "press-hombro",
+      "name": "Press de hombros con mancuernas",
+      "muscle_group": "Hombros",
+      "steps": [
+        "Sentado o de pie, mancuernas a la altura de los hombros con las palmas al frente.",
+        "Abdomen firme, sin arquear la zona lumbar.",
+        "Empujá las mancuernas hacia arriba hasta casi estirar los brazos.",
+        "Bajá controlado hasta la altura de las orejas."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "peso-muerto-rumano",
+      "name": "Peso muerto rumano con mancuernas",
+      "muscle_group": "Isquiotibiales",
+      "steps": [
+        "De pie, mancuernas delante de los muslos, rodillas levemente flexionadas.",
+        "Llevá la cadera hacia atrás bajando las mancuernas pegadas a las piernas.",
+        "Bajá hasta sentir el estiramiento detrás de los muslos, espalda neutra.",
+        "Volvé a subir apretando los glúteos."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "zancadas",
+      "name": "Zancadas alternas",
+      "muscle_group": "Piernas",
+      "steps": [
+        "De pie, pies juntos.",
+        "Dá un paso largo hacia adelante y bajá hasta que ambas rodillas formen 90°.",
+        "La rodilla de atrás casi toca el piso; la de adelante no pasa la punta del pie.",
+        "Empujá con la pierna de adelante para volver y alterná."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "puente-gluteo",
+      "name": "Puente de glúteos",
+      "muscle_group": "Glúteos",
+      "steps": [
+        "Acostado boca arriba, rodillas flexionadas y pies apoyados.",
+        "Apretá los glúteos y elevá la cadera hasta formar una línea de hombros a rodillas.",
+        "Sostené un segundo arriba.",
+        "Bajá lento sin apoyar del todo la cadera."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "plancha",
+      "name": "Plancha",
+      "muscle_group": "Abdomen",
+      "steps": [
+        "Apoyá antebrazos y puntas de pie, codos debajo de los hombros.",
+        "Cuerpo en línea recta, sin levantar ni hundir la cadera.",
+        "Apretá abdomen y glúteos y respirá normal.",
+        "Mantené la posición el tiempo indicado (las repeticiones son segundos)."
+      ],
+      "rep_unit": "segundos"
+    },
+    {
+      "slug": "fondos-silla",
+      "name": "Fondos en silla",
+      "muscle_group": "Tríceps",
+      "steps": [
+        "Sentate al borde de una silla firme y apoyá las manos al lado de la cadera.",
+        "Deslizá la cadera hacia adelante, piernas flexionadas.",
+        "Bajá doblando los codos hacia atrás hasta 90°.",
+        "Empujá con los brazos para subir."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "curl-biceps",
+      "name": "Curl de bíceps con mancuernas",
+      "muscle_group": "Bíceps",
+      "steps": [
+        "De pie, mancuernas a los costados con las palmas al frente.",
+        "Codos pegados al cuerpo.",
+        "Subí las mancuernas flexionando los codos sin balancear el torso.",
+        "Bajá lento hasta estirar los brazos."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "burpees",
+      "name": "Burpees",
+      "muscle_group": "Cuerpo completo",
+      "steps": [
+        "De pie, bajá en cuclillas y apoyá las manos en el piso.",
+        "Saltá llevando los pies atrás hasta quedar en posición de plancha.",
+        "Hacé una flexión (opcional) y volvé a llevar los pies hacia las manos.",
+        "Saltá hacia arriba con los brazos extendidos."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "sentadilla-bulgara",
+      "name": "Sentadilla búlgara con mancuernas",
+      "muscle_group": "Piernas",
+      "steps": [
+        "De espaldas a un banco, apoyá el empeine de un pie sobre él.",
+        "Con una mancuerna en cada mano, bajá flexionando la pierna de adelante.",
+        "Bajá hasta que el muslo de adelante quede paralelo al piso.",
+        "Subí empujando con el talón de adelante. Completá y cambiá de pierna."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "dominadas",
+      "name": "Dominadas",
+      "muscle_group": "Espalda",
+      "steps": [
+        "Colgate de la barra con agarre prono un poco más abierto que los hombros.",
+        "Bajá los hombros y activá la espalda antes de tirar.",
+        "Subí hasta que el mentón pase la barra, sin balancearte.",
+        "Bajá controlado hasta estirar los brazos."
+      ],
+      "rep_unit": "reps"
+    },
+    {
+      "slug": "flexiones-declinadas",
+      "name": "Flexiones declinadas",
+      "muscle_group": "Pecho",
+      "steps": [
+        "Pies apoyados en un banco o silla, manos en el piso.",
+        "Cuerpo recto y abdomen firme.",
+        "Bajá el pecho hacia el piso con los codos a 45°.",
+        "Empujá para volver arriba."
+      ],
+      "rep_unit": "reps"
+    }
+  ],
+  "routines": [
+    {
+      "slug": "principiante-a",
+      "name": "Cuerpo completo A",
+      "level": "principiante",
+      "position": 1,
+      "description": "Rutina de base para aprender los movimientos. 3 días por semana, alternando A y B.",
+      "exercises": [
+        {
+          "exercise": "sentadilla",
+          "sets": 3,
+          "reps": 12,
+          "weight_kg": null,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "flexiones-rodillas",
+          "sets": 3,
+          "reps": 10,
+          "weight_kg": null,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "remo-mancuerna",
+          "sets": 3,
+          "reps": 10,
+          "weight_kg": 5,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "puente-gluteo",
+          "sets": 3,
+          "reps": 15,
+          "weight_kg": null,
+          "rest_seconds": 45
+        },
+        {
+          "exercise": "plancha",
+          "sets": 3,
+          "reps": 20,
+          "weight_kg": null,
+          "rest_seconds": 45
+        }
+      ]
+    },
+    {
+      "slug": "principiante-b",
+      "name": "Cuerpo completo B",
+      "level": "principiante",
+      "position": 2,
+      "description": "Segunda rutina de base, con foco en piernas y hombros.",
+      "exercises": [
+        {
+          "exercise": "zancadas",
+          "sets": 3,
+          "reps": 10,
+          "weight_kg": null,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "press-hombro",
+          "sets": 3,
+          "reps": 10,
+          "weight_kg": 4,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "peso-muerto-rumano",
+          "sets": 3,
+          "reps": 12,
+          "weight_kg": 6,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "fondos-silla",
+          "sets": 3,
+          "reps": 8,
+          "weight_kg": null,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "plancha",
+          "sets": 3,
+          "reps": 20,
+          "weight_kg": null,
+          "rest_seconds": 45
+        }
+      ]
+    },
+    {
+      "slug": "intermedio-superior",
+      "name": "Tren superior",
+      "level": "intermedio",
+      "position": 1,
+      "description": "Rutina dividida: 4 días por semana alternando tren superior e inferior.",
+      "exercises": [
+        {
+          "exercise": "flexiones",
+          "sets": 4,
+          "reps": 12,
+          "weight_kg": null,
+          "rest_seconds": 75
+        },
+        {
+          "exercise": "remo-mancuerna",
+          "sets": 4,
+          "reps": 10,
+          "weight_kg": 12,
+          "rest_seconds": 75
+        },
+        {
+          "exercise": "press-hombro",
+          "sets": 4,
+          "reps": 10,
+          "weight_kg": 8,
+          "rest_seconds": 75
+        },
+        {
+          "exercise": "curl-biceps",
+          "sets": 3,
+          "reps": 12,
+          "weight_kg": 8,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "fondos-silla",
+          "sets": 3,
+          "reps": 12,
+          "weight_kg": null,
+          "rest_seconds": 60
+        }
+      ]
+    },
+    {
+      "slug": "intermedio-inferior",
+      "name": "Tren inferior",
+      "level": "intermedio",
+      "position": 2,
+      "description": "Piernas, glúteos y abdomen con mancuernas.",
+      "exercises": [
+        {
+          "exercise": "sentadilla-goblet",
+          "sets": 4,
+          "reps": 12,
+          "weight_kg": 14,
+          "rest_seconds": 90
+        },
+        {
+          "exercise": "peso-muerto-rumano",
+          "sets": 4,
+          "reps": 10,
+          "weight_kg": 14,
+          "rest_seconds": 90
+        },
+        {
+          "exercise": "zancadas",
+          "sets": 3,
+          "reps": 12,
+          "weight_kg": 8,
+          "rest_seconds": 75
+        },
+        {
+          "exercise": "puente-gluteo",
+          "sets": 3,
+          "reps": 15,
+          "weight_kg": 12,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "plancha",
+          "sets": 3,
+          "reps": 45,
+          "weight_kg": null,
+          "rest_seconds": 45
+        }
+      ]
+    },
+    {
+      "slug": "pro-empuje-tiron",
+      "name": "Empuje y tirón",
+      "level": "pro",
+      "position": 1,
+      "description": "Alto volumen para tren superior. 5 días por semana alternando con piernas y acondicionamiento.",
+      "exercises": [
+        {
+          "exercise": "dominadas",
+          "sets": 5,
+          "reps": 8,
+          "weight_kg": null,
+          "rest_seconds": 120
+        },
+        {
+          "exercise": "flexiones-declinadas",
+          "sets": 5,
+          "reps": 15,
+          "weight_kg": null,
+          "rest_seconds": 90
+        },
+        {
+          "exercise": "remo-mancuerna",
+          "sets": 4,
+          "reps": 10,
+          "weight_kg": 22,
+          "rest_seconds": 90
+        },
+        {
+          "exercise": "press-hombro",
+          "sets": 4,
+          "reps": 8,
+          "weight_kg": 16,
+          "rest_seconds": 90
+        },
+        {
+          "exercise": "curl-biceps",
+          "sets": 4,
+          "reps": 10,
+          "weight_kg": 12,
+          "rest_seconds": 60
+        }
+      ]
+    },
+    {
+      "slug": "pro-piernas-acondicionamiento",
+      "name": "Piernas y acondicionamiento",
+      "level": "pro",
+      "position": 2,
+      "description": "Fuerza de piernas con un cierre metabólico de burpees.",
+      "exercises": [
+        {
+          "exercise": "sentadilla-bulgara",
+          "sets": 4,
+          "reps": 10,
+          "weight_kg": 16,
+          "rest_seconds": 120
+        },
+        {
+          "exercise": "sentadilla-goblet",
+          "sets": 4,
+          "reps": 12,
+          "weight_kg": 24,
+          "rest_seconds": 90
+        },
+        {
+          "exercise": "peso-muerto-rumano",
+          "sets": 4,
+          "reps": 10,
+          "weight_kg": 24,
+          "rest_seconds": 90
+        },
+        {
+          "exercise": "burpees",
+          "sets": 4,
+          "reps": 15,
+          "weight_kg": null,
+          "rest_seconds": 60
+        },
+        {
+          "exercise": "plancha",
+          "sets": 3,
+          "reps": 60,
+          "weight_kg": null,
+          "rest_seconds": 45
+        }
+      ]
+    }
+  ]
+}
