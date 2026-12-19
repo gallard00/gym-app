@@ -3,22 +3,14 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { parseISODate } from "@/lib/calendar";
 import { toErrorMessage } from "@/lib/errors";
+import { formatShortDate as shortDate } from "@/lib/format";
+import { PROGRESS_METRICS, getMetric, listExercises, summarize, toChartPoints, type ChartPoint, type MetricId } from "@/lib/progress";
 import { getProgress, type ProgressPoint } from "@/lib/workouts";
 import { EmptyState, ErrorAlert, LoadingState, PageHeader, StatGrid } from "@/components/ui/Feedback";
 
-type Metric = "max_weight_kg" | "volume_kg" | "max_reps";
-const METRICS: Record<Metric, string> = {
-  max_weight_kg: "Peso máximo (kg)",
-  volume_kg: "Volumen (reps × kg)",
-  max_reps: "Máx. repeticiones",
-};
-
-const shortDate = (d: string) => parseISODate(d).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
-
 /** Gráfico de línea en SVG, sin librerías. */
-function LineChart({ points }: { points: { x: string; y: number }[] }) {
+function LineChart({ points }: { points: ChartPoint[] }) {
   const W = 640, H = 240, P = 36;
   if (points.length === 0) return <p className="muted">Todavía no hay datos.</p>;
   const ys = points.map((p) => p.y);
@@ -49,7 +41,7 @@ export default function ProgressView() {
   const sb = useMemo(() => createClient(), []);
   const [rows, setRows] = useState<ProgressPoint[] | null>(null);
   const [exerciseId, setExerciseId] = useState("");
-  const [metric, setMetric] = useState<Metric>("max_weight_kg");
+  const [metric, setMetric] = useState<MetricId>("max_weight_kg");
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -69,18 +61,12 @@ export default function ProgressView() {
     };
   }, [sb, attempt]);
 
-  const exercises = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const r of rows ?? []) m.set(r.exercise_id, r.exercise_name);
-    return [...m].sort((a, b) => a[1].localeCompare(b[1], "es"));
-  }, [rows]);
+  const exercises = useMemo(() => listExercises(rows ?? []), [rows]);
 
   const series = useMemo(() => (rows ?? []).filter((r) => r.exercise_id === exerciseId), [rows, exerciseId]);
-  const points = series.map((r) => ({ x: r.day, y: Number(r[metric] ?? 0) }));
-  const first = points[0]?.y;
-  const last = points[points.length - 1]?.y;
-  const best = Math.max(0, ...points.map((p) => p.y));
-  const delta = first != null && last != null ? +(last - first).toFixed(2) : null;
+  const selectedMetric = getMetric(metric);
+  const points = toChartPoints(series, selectedMetric);
+  const { last, best, delta } = summarize(points);
 
   if (error) return <><PageHeader title="Progreso" /><ErrorAlert message={error} onRetry={() => setAttempt((a) => a + 1)} /></>;
   if (rows === null) return <LoadingState label="Cargando progreso…" />;
@@ -107,8 +93,8 @@ export default function ProgressView() {
         </label>
         <label className="field">
           <span>Métrica</span>
-          <select className="select" value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
-            {(Object.keys(METRICS) as Metric[]).map((k) => <option key={k} value={k}>{METRICS[k]}</option>)}
+          <select className="select" value={metric} onChange={(e) => setMetric(e.target.value as MetricId)}>
+            {PROGRESS_METRICS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
         </label>
       </div>
@@ -123,7 +109,7 @@ export default function ProgressView() {
       />
 
       <section className="panel">
-        <h2>{METRICS[metric]}</h2>
+        <h2>{selectedMetric.label}</h2>
         <LineChart points={points} />
       </section>
 

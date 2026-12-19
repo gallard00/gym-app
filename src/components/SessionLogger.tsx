@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { parseISODate } from "@/lib/calendar";
 import { toErrorMessage } from "@/lib/errors";
-import { formatWeight, repUnitLabel } from "@/lib/format";
+import { initialDrafts, parseDraft, setKey, type Draft, type SetState } from "@/lib/set-drafts";
+import { formatLongDate, formatWeight, repUnitLabel } from "@/lib/format";
 import {
   STATUS_LABEL,
   getPlannedExercises,
@@ -19,20 +19,6 @@ import {
 import ExerciseSteps from "@/components/ExerciseSteps";
 import ExerciseVideo from "@/components/ExerciseVideo";
 import { ErrorAlert, LoadingState } from "@/components/ui/Feedback";
-
-type Draft = { reps: string; weight: string };
-type SetState = "idle" | "saving" | "saved";
-const setKey = (exerciseId: string, set: number) => `${exerciseId}:${set}`;
-
-type Parsed = { ok: true; reps: number; weight: number | null } | { ok: false };
-
-function parseDraft(d: Draft): Parsed {
-  const reps = Number.parseInt(d.reps, 10);
-  const weight = d.weight.trim() === "" ? null : Number(d.weight.replace(",", "."));
-  if (!Number.isFinite(reps) || reps < 0) return { ok: false };
-  if (weight !== null && (!Number.isFinite(weight) || weight < 0)) return { ok: false };
-  return { ok: true, reps, weight };
-}
 
 /** Registro de una sesión: por cada ejercicio de la rutina muestra las series
  *  planificadas, precargadas con las repeticiones y el peso de la rutina, y guarda lo que hiciste. */
@@ -54,17 +40,7 @@ export default function SessionLogger({ sessionId }: { sessionId: string }) {
         const ses = await getSession(sb, sessionId);
         const [planned, logs] = await Promise.all([getPlannedExercises(sb, ses.routine_id), getSetLogs(sb, sessionId)]);
         if (cancelled) return;
-        const logged = new Map(logs.map((l) => [setKey(l.exercise_id, l.set_number), l]));
-        const d: Record<string, Draft> = {};
-        const st: Record<string, SetState> = {};
-        for (const p of planned) {
-          for (let n = 1; n <= p.sets; n++) {
-            const k = setKey(p.exercise.id, n);
-            const l = logged.get(k);
-            d[k] = { reps: String(l?.reps ?? p.reps), weight: (l ? l.weight_kg : p.weight_kg)?.toString() ?? "" };
-            st[k] = l ? "saved" : "idle";
-          }
-        }
+        const { drafts: d, states: st } = initialDrafts(planned, logs);
         setSession(ses);
         setPlan(planned);
         setDrafts(d);
@@ -134,7 +110,7 @@ export default function SessionLogger({ sessionId }: { sessionId: string }) {
       <Link href="/calendario" className="back-link">← Calendario</Link>
       <h1>{session.routine?.name ?? "Entrenamiento"}</h1>
       <p className="muted" style={{ textTransform: "capitalize" }}>
-        {parseISODate(session.scheduled_date).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}
+        {formatLongDate(session.scheduled_date)}
         {" · "}{STATUS_LABEL[session.status]}
       </p>
       <p className="small muted">

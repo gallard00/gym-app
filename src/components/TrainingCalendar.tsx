@@ -5,8 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { currentStreak, monthGrid, monthLabel, parseISODate, today } from "@/lib/calendar";
 import { toErrorMessage } from "@/lib/errors";
+import { formatLongDate } from "@/lib/format";
+import { SESSION_STATES, sessionState } from "@/lib/session-state";
 import {
-  STATUS_LABEL,
   deleteSession,
   listDoneDates,
   listRoutines,
@@ -21,18 +22,6 @@ import s from "./calendario.module.css";
 
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
-type ChipKind = "hecho" | "pendiente" | "vencida" | "salteado";
-
-/** Una sesión pendiente de un día que ya pasó se muestra como vencida. */
-function chipKind(session: WorkoutSession, todayISO: string): ChipKind {
-  if (session.status === "pendiente" && session.scheduled_date < todayISO) return "vencida";
-  return session.status;
-}
-
-const CHIP_LABEL: Record<ChipKind, string> = { ...STATUS_LABEL, vencida: "Atrasado" };
-
-const longDate = (iso: string) =>
-  parseISODate(iso).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
 
 export default function TrainingCalendar() {
   const sb = useMemo(() => createClient(), []);
@@ -143,12 +132,12 @@ export default function TrainingCalendar() {
                 className={cls}
                 onClick={() => setSelected(cell.date)}
                 aria-pressed={cell.date === selected}
-                aria-label={`${longDate(cell.date)}${list.length ? `, ${list.length} entrenamiento${list.length > 1 ? "s" : ""}` : ""}`}
+                aria-label={`${formatLongDate(cell.date)}${list.length ? `, ${list.length} entrenamiento${list.length > 1 ? "s" : ""}` : ""}`}
               >
                 <span className={s.num}>{Number(cell.date.slice(8))}</span>
                 <span className={s.chips}>
                   {list.map((x) => (
-                    <span key={x.id} className={`chip chip-${chipKind(x, todayISO)}`}>{x.routine?.name ?? "Rutina"}</span>
+                    <span key={x.id} className={`chip chip-${sessionState(x, todayISO).kind}`}>{x.routine?.name ?? "Rutina"}</span>
                   ))}
                 </span>
               </button>
@@ -158,44 +147,40 @@ export default function TrainingCalendar() {
       )}
 
       <div className={s.legend}>
-        {(Object.keys(CHIP_LABEL) as ChipKind[]).map((k) => (
-          <span key={k} className={`chip chip-${k}`}>{CHIP_LABEL[k]}</span>
+        {SESSION_STATES.map((st) => (
+          <span key={st.kind} className={`chip chip-${st.kind}`}>{st.label}</span>
         ))}
       </div>
 
       <section className="panel" aria-live="polite">
-        <h2 style={{ textTransform: "capitalize" }}>{longDate(selected)}</h2>
+        <h2 style={{ textTransform: "capitalize" }}>{formatLongDate(selected)}</h2>
         {daySessions.length === 0 && <p className="muted">No hay entrenamientos este día.</p>}
 
         {daySessions.map((x) => {
-          const kind = chipKind(x, todayISO);
+          const state = sessionState(x, todayISO);
           const busy = busyId === x.id;
           return (
             <div key={x.id} className={s.sessionRow}>
               <div className="row">
-                <span className={`chip chip-${kind}`}>{CHIP_LABEL[kind]}</span>
+                <span className={`chip chip-${state.kind}`}>{state.label}</span>
                 <strong className="grow">{x.routine?.name}</strong>
                 <span className="muted small">{x.routine?.level}</span>
               </div>
               <div className={s.actions}>
                 <Link className="btn btn-primary" href={`/sesion/${x.id}`}>
-                  {x.status === "hecho" ? "Ver series" : "Entrenar"}
+                  {state.openLabel}
                 </Link>
-                {x.status !== "hecho" && (
-                  <button type="button" className="btn btn-success" disabled={busy} onClick={() => run(x.id, () => setSessionStatus(sb, x.id, "hecho"))}>
-                    ✓ Hecho
+                {state.transitions.map((t) => (
+                  <button
+                    key={t.to}
+                    type="button"
+                    className={t.variant === "success" ? "btn btn-success" : "btn"}
+                    disabled={busy}
+                    onClick={() => run(x.id, () => setSessionStatus(sb, x.id, t.to))}
+                  >
+                    {t.label}
                   </button>
-                )}
-                {x.status === "pendiente" && (
-                  <button type="button" className="btn" disabled={busy} onClick={() => run(x.id, () => setSessionStatus(sb, x.id, "salteado"))}>
-                    Saltear
-                  </button>
-                )}
-                {x.status !== "pendiente" && (
-                  <button type="button" className="btn" disabled={busy} onClick={() => run(x.id, () => setSessionStatus(sb, x.id, "pendiente"))}>
-                    Deshacer
-                  </button>
-                )}
+                ))}
                 <button type="button" className="btn btn-icon btn-danger" disabled={busy} onClick={() => run(x.id, () => deleteSession(sb, x.id))} aria-label={`Quitar ${x.routine?.name ?? "entrenamiento"}`}>
                   ✕
                 </button>
