@@ -10,6 +10,7 @@ App de rutinas de gimnasio casero. Primera funcionalidad: elegir nivel (principi
 ```bash
 npm install
 npm run dev
+npm test        # tests de la lógica (vitest)
 ```
 
 Abrí http://localhost:3000. Sin `.env.local` la app usa los datos de ejemplo de `src/data/routines.json`, así que funciona sin Supabase.
@@ -67,7 +68,7 @@ YouTube y Vimeo se muestran como una miniatura liviana: el reproductor recién s
 ```
 src/app/page.tsx                 Selector de nivel
 src/app/nivel/[level]/page.tsx   Rutinas del nivel con cada ejercicio
-src/lib/routines.ts              Lectura de rutinas (Supabase o datos locales)
+src/lib/routines/                Repositorio de rutinas: Supabase o datos locales
 src/app/calendario/page.tsx      Calendario: agendar rutinas, marcar hecho/salteado, racha
 src/app/sesion/[id]/page.tsx     Registrar series (reps y peso) de un entrenamiento
 src/app/progreso/page.tsx        Gráfico e historial por ejercicio
@@ -79,8 +80,25 @@ src/lib/video.ts                 Interpreta video_url (YouTube, Vimeo, archivo, 
 src/lib/errors.ts                Mensajes de error claros en español
 src/lib/calendar.ts              Fechas del calendario y racha
 src/lib/workouts.ts              Lectura y escritura de sesiones y series
+src/lib/session-state.ts         Estados de un entrenamiento y sus transiciones
+src/lib/set-drafts.ts            Validación y borradores del registro de series
+src/lib/progress.ts              Métricas de progreso y resumen
+src/lib/format.ts                Formatos de peso, descanso y fechas
 src/lib/supabase/client.ts       Cliente para componentes de cliente (@supabase/ssr)
 src/lib/supabase/server.ts       Cliente para el servidor (con cookies o público sin sesión)
 src/lib/supabase/env.ts          Variables de Supabase y si están configuradas
 src/lib/supabase/database.types.ts  Tipos generados del esquema de Supabase
 ```
+
+## Patrones de diseño
+
+Se usan donde resuelven un problema concreto, siguiendo *Sumérgete en los patrones de diseño* (Shvets):
+
+- **Repository + Factory Method** (`src/lib/routines/`): `RoutineRepository` es la interfaz; `SupabaseRoutineRepository` y `LocalRoutineRepository` la implementan, y `createRoutineRepository()` elige según haya Supabase configurado. Las páginas no saben de dónde salen los datos.
+- **Adapter** (`src/lib/routines/mappers.ts`): convierte filas de Postgres y el JSON local al modelo de la app (`types.ts`).
+- **State** (`src/lib/session-state.ts`): cada estado (por hacer, hecho, salteado, atrasado) define su etiqueta y a qué estados puede pasar. El calendario arma los botones a partir de eso.
+- **Strategy** (`src/lib/progress.ts`): cada métrica de progreso es un objeto con su forma de medir. Agregar una métrica es sumar una entrada.
+- **Cadena de responsabilidad / abierto-cerrado** (`src/lib/video.ts`): cada proveedor de video decide si la URL es suya. Sumar un proveedor no toca los demás.
+- **Responsabilidad única**: la lógica pura (series, métricas, estados, fechas) vive en `src/lib/` con tests, y los componentes solo muestran y llaman.
+
+Se dejaron afuera a propósito Singleton (el cliente de Supabase ya lo reutiliza `@supabase/ssr`), Observer (React ya resuelve el estado de la UI) y Builder/Visitor (no hay objetos complejos que lo justifiquen).
