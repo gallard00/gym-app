@@ -53,6 +53,18 @@ El login ofrece "Continuar con Google" (Supabase Auth, OAuth) además de email y
 2. En Supabase, Authentication > Sign In / Providers > Google: activalo y pegá el Client ID y el Client Secret.
 3. En Supabase, Authentication > URL Configuration: Site URL con tu dominio de Vercel y, en Redirect URLs, `https://<tu-dominio>/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
 
+## Panel de administrador
+
+`/admin` muestra a los administradores todos los usuarios registrados (email, cómo ingresan, fecha de registro y último ingreso, entrenamientos hechos y pendientes) y permite bloquear o desbloquear, borrar la cuenta (con su calendario y series) y dar o quitar el rol de admin. El link "Admin" aparece junto a "Salir" solo para administradores.
+
+Todo pasa por funciones de Postgres (`supabase/migrations/20261219200000_admin.sql`) que verifican que quien llama esté en la tabla `admins`; la API no puede leer `auth.users` ni la tabla `admins` directamente, así que no hace falta la service role key en Vercel. Bloquear cierra las sesiones del usuario; el acceso que ya tenía vence cuando expira su token (1 hora por defecto).
+
+El primer admin se agrega a mano en el SQL editor de Supabase:
+
+```sql
+insert into public.admins (user_id) select id from auth.users where email = 'tu@email.com';
+```
+
 ## Permisos de la API
 
 `20261218210000_api_grants.sql` da los permisos de tabla que necesita la API de Supabase: lectura pública de rutinas y lectura/escritura del calendario para usuarios logueados (RLS sigue limitando a las filas propias). Sin esta migración las consultas fallan con `permission denied`.
@@ -72,6 +84,7 @@ src/lib/routines/                Repositorio de rutinas: Supabase o datos locale
 src/app/calendario/page.tsx      Calendario: agendar rutinas, marcar hecho/salteado, racha
 src/app/sesion/[id]/page.tsx     Registrar series (reps y peso) de un entrenamiento
 src/app/progreso/page.tsx        Gráfico e historial por ejercicio
+src/app/admin/page.tsx           Panel de administrador de usuarios
 src/components/ExerciseCard.tsx  Tarjeta de ejercicio: video, series/reps/peso/descanso y pasos
 src/components/ExerciseVideo.tsx Video con carga diferida y fallback a texto
 src/components/ui/               Piezas reutilizables: carga, error, vacío, encabezado, stats, íconos
