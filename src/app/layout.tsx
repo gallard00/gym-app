@@ -7,7 +7,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Gym en casa", template: "%s · Gym en casa" },
   description: "Rutinas de gimnasio casero por nivel, con video, repeticiones y peso.",
+  applicationName: "Gym en casa",
   appleWebApp: { capable: true, title: "Gym en casa", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
