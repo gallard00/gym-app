@@ -152,6 +152,7 @@ p { margin: 0 0 0.75rem; }
 .alert p { margin: 0; flex: 1; }
 .alert-error { background: var(--danger-soft); color: var(--danger); }
 .alert-info { background: var(--accent-soft); color: var(--text); }
+.install-prompt { align-items: center; }
 .state { display: grid; justify-items: center; gap: 0.75rem; text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
 .state h2 { color: var(--text); }
 .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }

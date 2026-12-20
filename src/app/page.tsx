@@ -1,4 +1,5 @@
 import Link from "next/link";
+import InstallPrompt from "@/components/InstallPrompt";
 import { PageHeader } from "@/components/ui/Feedback";
 import { LEVELS, LEVEL_INFO } from "@/lib/types";
 
@@ -9,6 +10,7 @@ export default function Home() {
         title="Elegí tu nivel"
         subtitle="Cada nivel tiene sus rutinas, con video de cada ejercicio, series, repeticiones y peso."
       />
+      <InstallPrompt />
       <div className="levels">
         {LEVELS.map((level) => (
           <Link key={level} href={`/nivel/${level}`} className={`card level level-${level}`}>
