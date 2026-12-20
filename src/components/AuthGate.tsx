@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { toErrorMessage } from "@/lib/errors";
+import { isAdmin } from "@/lib/admin";
 import { EmptyState, ErrorAlert, LoadingState } from "@/components/ui/Feedback";
 
 /** El calendario y el progreso son de cada persona: pide ingresar con email y contraseña
@@ -36,6 +38,18 @@ function SignedIn({ children }: { children: ReactNode }) {
     };
   }, [sb]);
 
+  // El link al panel solo aparece para administradores (la base vuelve a verificarlo en cada acción).
+  const [admin, setAdmin] = useState(false);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return setAdmin(false);
+    let active = true;
+    isAdmin(sb).then((ok) => active && setAdmin(ok), () => active && setAdmin(false));
+    return () => {
+      active = false;
+    };
+  }, [sb, userId]);
+
   if (user === undefined) return <LoadingState />;
   if (!user) return <LoginForm />;
 
@@ -43,6 +57,7 @@ function SignedIn({ children }: { children: ReactNode }) {
     <>
       <div className="row small muted" style={{ justifyContent: "flex-end", marginBottom: "0.5rem" }}>
         <span className="grow" style={{ textAlign: "right", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</span>
+        {admin && <Link href="/admin" className="btn btn-ghost">Admin</Link>}
         <button type="button" className="btn btn-ghost" onClick={() => sb.auth.signOut()}>Salir</button>
       </div>
       {children}

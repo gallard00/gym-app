@@ -226,7 +226,27 @@ export type Database = {
         ];
       };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      admin_delete_user: { Args: { target: string }; Returns: undefined };
+      admin_list_users: {
+        Args: never;
+        Returns: {
+          banned: boolean;
+          created_at: string;
+          email: string;
+          id: string;
+          is_admin: boolean;
+          last_sign_in_at: string;
+          last_workout: string;
+          provider: string;
+          sessions_done: number;
+          sessions_pending: number;
+        }[];
+      };
+      admin_set_admin: { Args: { make_admin: boolean; target: string }; Returns: undefined };
+      admin_set_banned: { Args: { banned: boolean; target: string }; Returns: undefined };
+      is_admin: { Args: never; Returns: boolean };
+    };
     Enums: {
       training_level: "principiante" | "intermedio" | "pro";
       workout_status: "pendiente" | "hecho" | "salteado";
