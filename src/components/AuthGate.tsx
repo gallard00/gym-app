@@ -133,7 +133,7 @@ function LoginForm() {
         </label>
         <label className="field">
           <span>Contraseña</span>
-          <input className="input" type="password" required minLength={6}
+          <input className="input" type="password" required minLength={8} maxLength={72}
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
